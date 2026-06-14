@@ -22,7 +22,7 @@ El objetivo principal de este proyecto es democratizar y facilitar el proceso de
 
 El proyecto está diseñado bajo una arquitectura desacoplada y eficiente para garantizar alta disponibilidad ante picos de tráfico de redes sociales:
 
-* **Frontend:** [Indicar stack, ej. React / Vue / HTML5 + TailwindCSS] - Interfaz limpia, responsiva y optimizada para la conversión.
+* **Frontend:** React (Vite) + TailwindCSS v4 - Interfaz limpia, responsiva y optimizada para la conversión.
 * **Backend:** [Indicar stack, ej. Node.js (Express) / Java Spring Boot] - API orientada a eventos encargada de procesar las notificaciones de pago.
 * **Base de Datos:** [Indicar BD, ej. PostgreSQL / MongoDB] - Almacenamiento seguro de transacciones, logs de webhooks y estados de la campaña.
 * **Actualizaciones en Vivo:** [Indicar tecnología, ej. WebSockets / Polling optimizado] - Sincronización de la barra de progreso en la UI sin necesidad de recargar la página.
