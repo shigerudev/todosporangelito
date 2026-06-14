@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+const API_URL = 'http://localhost:3001';
 
 const TransparencySection = () => {
   const [copiedAccount, setCopiedAccount] = useState(null);
   const [activeModal, setActiveModal] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [loadingDocs, setLoadingDocs] = useState(true);
 
   const bankAccounts = [
     {
@@ -10,65 +14,26 @@ const TransparencySection = () => {
       type: "Monetaria",
       number: "3157013018",
       owner: "Jackeline Jazmin Franco Juárez",
-      logo: "B" // Marcador o letra para banco
     },
     {
       bank: "Banco Industrial",
-      type: "Monetaria", // BI standard monetaria/ahorros, assumed monetaria as standard or just general
+      type: "Monetaria",
       number: "7171044659",
       owner: "Angie Patricia Garcia Vázquez",
-      logo: "BI"
     }
   ];
 
-  const documents = [
-    {
-      id: "diagnostic",
-      title: "Diagnóstico Médico de Craneosinostosis",
-      description: "Diagnóstico oficial emitido por el especialista en neurocirugía pediátrica.",
-      docType: "Certificado de Salud",
-      content: {
-        hospital: "Hospital Pediátrico Especializado de Guatemala",
-        department: "Unidad de Neurocirugía Pediátrica",
-        date: "Mayo de 2026",
-        patient: "Ángel Elías Franco Juárez (3 meses)",
-        diagnosis: "Craneosinostosis Sagital (Escafocefalia). Requiere intervención quirúrgica correctiva urgente (Craneoplastía) para evitar restricción del crecimiento cerebral y aumento de presión intracraneal.",
-        doctor: "Dr. Fernando Aldana - Colegiado Activo 14,295",
-        status: "Pendiente de adjuntar PDF oficial escaneado."
-      }
-    },
-    {
-      id: "budget",
-      title: "Presupuesto del Tratamiento",
-      description: "Desglose estimado de los costos hospitalarios, insumos y honorarios médicos.",
-      docType: "Cotización Médica",
-      content: {
-        hospital: "Centro Hospitalario San José, Ciudad de Guatemala",
-        date: "Junio de 2026",
-        concepts: [
-          { name: "Derecho de Sala de Operaciones y Hospitalización", cost: "Q12,500" },
-          { name: "Honorarios Quirúrgicos (Neurocirujano y Cirujano Plástico)", cost: "Q8,000" },
-          { name: "Anestesiología y Medicamentos Post-Operatorios", cost: "Q3,500" },
-          { name: "Insumos Quirúrgicos y Materiales de Fijación", cost: "Q2,250" }
-        ],
-        total: "Q26,250",
-        status: "Pendiente de adjuntar cotización oficial timbrada."
-      }
-    },
-    {
-      id: "consent",
-      title: "Consentimiento de Campaña",
-      description: "Carta de autorización directa y validación de la familia para recibir aportes.",
-      docType: "Carta Autorización",
-      content: {
-        from: "Jackeline Jazmin Franco Juárez (Madre de Ángel Elías)",
-        date: "10 de Junio de 2026",
-        text: "Por medio de la presente, autorizo formalmente la creación y difusión de la campaña 'Todos por Angelito' (todosporangelito.help) para la recaudación de los fondos necesarios para la operación de mi hijo Ángel Elías. Doy fe de que los números de cuenta bancaria aquí publicados corresponden directamente a mis cuentas personales y de mi familia cercana para garantizar la transparencia del uso de los recursos.",
-        signature: "Firma de Jackeline J. Franco J. (DPI Guatemala)",
-        status: "Pendiente de adjuntar imagen de la carta física."
-      }
-    }
-  ];
+  useEffect(() => {
+    fetch(`${API_URL}/api/documents`)
+      .then(res => res.json())
+      .then(data => {
+        setDocuments(data);
+        setLoadingDocs(false);
+      })
+      .catch(() => {
+        setLoadingDocs(false);
+      });
+  }, []);
 
   const handleCopy = (number) => {
     navigator.clipboard.writeText(number)
@@ -183,7 +148,23 @@ const TransparencySection = () => {
             </p>
 
             <div className="grid grid-cols-1 gap-3">
-              {documents.map((doc) => (
+              {loadingDocs && (
+                <div className="text-center py-8 text-slate-400 text-sm">
+                  Cargando documentos...
+                </div>
+              )}
+
+              {!loadingDocs && documents.length === 0 && (
+                <div className="text-center py-10 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  <svg className="w-10 h-10 text-slate-300 mx-auto mb-3 fill-none stroke-current stroke-1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <p className="text-sm font-semibold text-slate-500">Documentos próximamente</p>
+                  <p className="text-xs text-slate-400 mt-1">La familia está preparando los documentos de soporte oficiales.</p>
+                </div>
+              )}
+
+              {!loadingDocs && documents.map((doc) => (
                 <button
                   key={doc.id}
                   onClick={() => setActiveModal(doc)}
@@ -196,9 +177,11 @@ const TransparencySection = () => {
                     <h4 className="text-sm font-bold text-slate-800 mt-1 group-hover:text-sky-600 transition-colors">
                       {doc.title}
                     </h4>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-1">
-                      {doc.description}
-                    </p>
+                    {doc.description && (
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-1">
+                        {doc.description}
+                      </p>
+                    )}
                   </div>
                   <div className="p-2 bg-white rounded-lg border border-slate-200 text-slate-400 group-hover:text-sky-600 group-hover:border-sky-100 shadow-2xs">
                     <svg className="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
@@ -217,107 +200,69 @@ const TransparencySection = () => {
         </div>
       </div>
 
-      {/* Modal Interactivo (Simulado de Documentación) */}
+      {/* Modal de Documento */}
       {activeModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[85vh] animate-scale-in">
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[85vh]"
+            onClick={e => e.stopPropagation()}
+          >
             {/* Modal Header */}
             <div className="p-6 bg-slate-50 border-b border-slate-100 flex justify-between items-start">
               <div>
                 <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded tracking-wide uppercase">
-                  Soporte: {activeModal.docType}
+                  {activeModal.docType}
                 </span>
                 <h3 className="text-lg font-bold text-slate-800 mt-2">
                   {activeModal.title}
                 </h3>
+                {activeModal.description && (
+                  <p className="text-xs text-slate-500 mt-1">{activeModal.description}</p>
+                )}
               </div>
               <button
                 onClick={() => setActiveModal(null)}
                 className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
               >
                 <svg className="w-6 h-6 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l18 18" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            {/* Modal Content - Simulated Document Preview */}
-            <div className="p-6 overflow-y-auto flex-1 font-sans text-sm text-slate-700">
-              <div className="border-2 border-dashed border-sky-200 rounded-2xl p-6 bg-sky-50/20 text-center relative overflow-hidden">
-                {/* Watermark/Warning */}
-                <div className="absolute top-2 right-2 bg-amber-500 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shadow-xs">
-                  Placeholder
-                </div>
-                
-                {/* Simulated Document Template */}
-                {activeModal.id === 'diagnostic' && (
-                  <div className="text-left space-y-4 font-mono text-xs text-slate-600 bg-white p-5 rounded-xl border border-slate-100 shadow-2xs">
-                    <div className="text-center border-b pb-3 mb-2 font-bold text-slate-700 uppercase">
-                      📋 {activeModal.content.hospital}<br />
-                      <span className="text-[10px] font-normal text-slate-500">{activeModal.content.department}</span>
-                    </div>
-                    <p><strong>Fecha de Expedición:</strong> {activeModal.content.date}</p>
-                    <p><strong>Paciente:</strong> {activeModal.content.patient}</p>
-                    <p className="bg-sky-50/30 p-2.5 rounded border border-sky-100">
-                      <strong>Diagnóstico Clínico:</strong><br />
-                      <span className="text-slate-800 font-semibold">{activeModal.content.diagnosis}</span>
-                    </p>
-                    <div className="pt-4 border-t text-center font-bold text-[10px]">
-                      {activeModal.content.doctor}
-                    </div>
-                  </div>
-                )}
-
-                {activeModal.id === 'budget' && (
-                  <div className="text-left space-y-4 font-mono text-xs text-slate-600 bg-white p-5 rounded-xl border border-slate-100 shadow-2xs">
-                    <div className="text-center border-b pb-3 mb-2 font-bold text-slate-700 uppercase">
-                      🏥 {activeModal.content.hospital}<br />
-                      <span className="text-[10px] font-normal text-slate-500">Presupuesto Quirúrgico</span>
-                    </div>
-                    <p><strong>Fecha de Emisión:</strong> {activeModal.content.date}</p>
-                    
-                    <div className="border-t border-b py-2 space-y-1 text-[11px]">
-                      {activeModal.content.concepts.map((c, i) => (
-                        <div key={i} className="flex justify-between">
-                          <span>{c.name}</span>
-                          <span className="font-bold text-slate-800">{c.cost}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex justify-between text-sm font-bold text-sky-700 bg-sky-50 p-2 rounded">
-                      <span>Total Presupuestado:</span>
-                      <span>{activeModal.content.total}</span>
-                    </div>
-                  </div>
-                )}
-
-                {activeModal.id === 'consent' && (
-                  <div className="text-left space-y-3 font-sans text-xs text-slate-600 bg-white p-5 rounded-xl border border-slate-100 shadow-2xs leading-relaxed italic">
-                    <div className="text-right font-mono not-italic text-[10px] text-slate-400 mb-2">
-                      Guatemala, {activeModal.content.date}
-                    </div>
-                    <p className="font-bold not-italic text-slate-700 mb-1">De: {activeModal.content.from}</p>
-                    <p className="text-slate-700">"{activeModal.content.text}"</p>
-                    <div className="pt-4 text-center not-italic">
-                      <div className="w-32 border-b border-slate-300 mx-auto mb-1"></div>
-                      <span className="font-semibold text-[10px] text-slate-500">{activeModal.content.signature}</span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-6 flex flex-col items-center justify-center bg-amber-50 rounded-xl p-3 border border-amber-100">
-                  <span className="text-amber-700 font-bold text-xs flex items-center gap-1">
-                    <svg className="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            {/* Modal Content */}
+            <div className="p-6 overflow-y-auto flex-1">
+              {activeModal.url ? (
+                <div className="flex flex-col items-center gap-4">
+                  <p className="text-sm text-slate-600 text-center">
+                    Haz clic en el botón para ver el documento oficial:
+                  </p>
+                  <a
+                    href={activeModal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 py-3 px-6 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl transition-colors shadow-sm"
+                  >
+                    <svg className="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
-                    Espacio Reservado para Documento Oficial
-                  </span>
-                  <p className="text-[10px] text-amber-800 mt-1.5 leading-relaxed font-medium">
-                    {activeModal.content.status} Este es un marcador de posición de diseño interactivo. La familia cargará los documentos de respaldo médicos escaneados en PDF próximamente para completar esta sección.
+                    Abrir Documento
+                  </a>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-8 gap-3 text-center bg-amber-50 rounded-2xl border border-amber-100">
+                  <svg className="w-10 h-10 text-amber-400 fill-none stroke-current stroke-1.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <p className="text-sm font-bold text-amber-800">Documento pendiente de subir</p>
+                  <p className="text-xs text-amber-700 max-w-xs leading-relaxed">
+                    La familia está preparando este documento. Estará disponible próximamente.
                   </p>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Modal Footer */}
@@ -326,7 +271,7 @@ const TransparencySection = () => {
                 onClick={() => setActiveModal(null)}
                 className="py-2.5 px-5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-semibold text-xs cursor-pointer shadow-sm transition-colors"
               >
-                Cerrar Vista Previa
+                Cerrar
               </button>
             </div>
           </div>

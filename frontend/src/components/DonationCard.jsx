@@ -5,14 +5,12 @@ const DonationCard = ({ onDonationSuccess }) => {
   const [selectedAmount, setSelectedAmount] = useState(100);
   const [customAmount, setCustomAmount] = useState('');
   const [loading, setLoading] = useState(false);
-  const [simulatedUrl, setSimulatedUrl] = useState(null);
 
   const quickAmounts = [50, 100, 250];
 
   const handleQuickSelect = (amount) => {
     setSelectedAmount(amount);
     setCustomAmount('');
-    setSimulatedUrl(null);
   };
 
   const handleCustomChange = (e) => {
@@ -20,7 +18,6 @@ const DonationCard = ({ onDonationSuccess }) => {
     if (value === '' || (/^\d+$/.test(value) && parseInt(value) >= 0)) {
       setCustomAmount(value);
       setSelectedAmount(null);
-      setSimulatedUrl(null);
     }
   };
 
@@ -42,8 +39,6 @@ const DonationCard = ({ onDonationSuccess }) => {
     try {
       const response = await api.createCheckoutSession(amount);
       if (response.success) {
-        setSimulatedUrl(response.checkoutUrl);
-        // Simular redirección abriendo una nueva pestaña
         setTimeout(() => {
           setLoading(false);
           window.open(response.checkoutUrl, '_blank');
@@ -56,27 +51,11 @@ const DonationCard = ({ onDonationSuccess }) => {
     }
   };
 
-  // Función para probar localmente la barra de progreso sin pasarela
-  const handleSimulateLocalSuccess = () => {
-    const amount = getFinalAmount();
-    if (amount <= 0) {
-      alert("Por favor, ingresa o selecciona un monto válido.");
-      return;
-    }
-    const updatedData = api.simulateLocalDonation(amount);
-    if (onDonationSuccess) {
-      onDonationSuccess(updatedData);
-    }
-    // Pequeño feedback visual temporal
-    alert(`¡Simulación exitosa! Se sumaron Q${amount} a la campaña local.`);
-  };
-
   const amount = getFinalAmount();
 
   return (
-    <div className="w-full bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between h-full">
-      <div>
-        <div className="flex items-center justify-between mb-4">
+    <div className="w-full bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+      <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             Colaborar con Tarjeta
           </h2>
@@ -157,47 +136,6 @@ const DonationCard = ({ onDonationSuccess }) => {
             )}
           </button>
         </form>
-
-        {/* Link simulado si fue generado */}
-        {simulatedUrl && (
-          <div className="mt-4 p-3 bg-sky-50 rounded-xl border border-sky-100 text-xs text-sky-800 text-center">
-            <p className="font-semibold">¡Checkout generado con éxito!</p>
-            <p className="mt-1">
-              Si no se abrió automáticamente,{' '}
-              <a
-                href={simulatedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-bold text-sky-900"
-              >
-                haz clic aquí para abrir la pasarela
-              </a>.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Sección para simulación local para testing */}
-      <div className="mt-6 pt-4 border-t border-slate-100 bg-slate-50/50 rounded-xl p-3 text-center">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-2">
-          Área de Pruebas (Frontend)
-        </span>
-        <button
-          type="button"
-          onClick={handleSimulateLocalSuccess}
-          disabled={amount <= 0}
-          className={`text-xs py-2 px-4 rounded-lg border font-semibold transition-all cursor-pointer ${
-            amount > 0
-              ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700 hover:shadow-xs'
-              : 'bg-slate-100 border-transparent text-slate-400 cursor-not-allowed'
-          }`}
-        >
-          Simular pago exitoso localmente
-        </button>
-        <span className="text-[10px] text-slate-400 block mt-1">
-          Actualiza la barra de progreso en vivo al instante.
-        </span>
-      </div>
     </div>
   );
 };

@@ -1,7 +1,15 @@
 import React from 'react';
-import logoTransparent from '../assets/todosPorAngelitoTransparent.png';
+import { useNavigate } from 'react-router-dom';
+import angelIcon from '../assets/angel.png';
 
 const Footer = () => {
+  const navigate = useNavigate();
+
+  const handleSecretClick = () => {
+    // Lógica para detectar múltiples clics si se desea en el futuro
+    navigate('/admin');
+  };
+
   return (
     <footer className="w-full bg-slate-900 text-slate-400 rounded-t-3xl mt-16 p-8 md:p-12">
       <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 border-b border-slate-800 pb-8">
@@ -10,9 +18,9 @@ const Footer = () => {
         <div className="flex flex-col items-center md:items-start text-center md:text-left">
           <div className="flex items-center gap-3">
             <img
-              src={logoTransparent}
+              src={angelIcon}
               alt="Logo Todos por Angelito"
-              className="h-10 w-auto object-contain brightness-0 invert"
+              className="h-10 w-auto object-contain"
             />
             <span className="text-white font-bold text-lg">todosporangelito.help</span>
           </div>
@@ -34,7 +42,7 @@ const Footer = () => {
           <p>© 2026 Todos por Ángel Elías. Todos los derechos reservados.</p>
           <p className="mt-1">Campaña de recaudación de fondos de carácter estrictamente humanitario y social.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 cursor-pointer" onClick={handleSecretClick}>
           <span>Desarrollado con ❤️ para Ángel Elías</span>
         </div>
       </div>

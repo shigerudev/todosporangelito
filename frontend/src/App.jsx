@@ -6,6 +6,7 @@ import ShareButtons from './components/ShareButtons';
 import TransparencySection from './components/TransparencySection';
 import Footer from './components/Footer';
 import { api } from './services/api';
+import angelIcon from './assets/angel.png';
 
 function App() {
   const [campaignData, setCampaignData] = useState({
@@ -18,6 +19,9 @@ function App() {
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
+    // Limpiar datos del modo demo que pudieran estar en localStorage
+    localStorage.removeItem('todosporangelito_campaign_data');
+
     // Cargar datos iniciales de la campaña
     const loadCampaignData = async () => {
       const data = await api.getCampaignStatus();
@@ -72,9 +76,7 @@ function App() {
       <header className="sticky top-0 bg-[#faf9f6]/80 backdrop-blur-md border-b border-slate-100/50 z-40 transition-all duration-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <span className="w-8 h-8 rounded-full bg-gradient-to-tr from-sky-400 to-teal-500 flex items-center justify-center text-white font-black text-sm shadow-sm">
-              👼
-            </span>
+            <img src={angelIcon} alt="Todos por Angelito" className="w-8 h-8" />
             <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-800">
               Todos por Angelito
             </span>
@@ -97,7 +99,7 @@ function App() {
         {/* Sección de Donaciones e Impacto */}
         <section id="donar-seccion" className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-12 items-start scroll-mt-24">
           
-          {/* Columna Izquierda: Progreso, Compartir e Historial de donantes */}
+          {/* Columna Izquierda: Progreso y Compartir */}
           <div className="lg:col-span-7 space-y-6">
             
             {/* Barra de progreso interactiva */}
@@ -112,47 +114,47 @@ function App() {
               <ShareButtons />
             </div>
 
-            {/* Lista de donaciones recientes para dar dinamismo */}
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-              <h3 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
-                </span>
-                Corazones Solidarios Recientes
-              </h3>
-              
-              {campaignData.recentDonations && campaignData.recentDonations.length > 0 ? (
-                <div className="divide-y divide-slate-50">
-                  {campaignData.recentDonations.map((donation) => (
-                    <div key={donation.id} className="flex justify-between items-center py-3 first:pt-0 last:pb-0 animate-fade-in">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold text-sm flex items-center justify-center">
-                          {donation.name.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">{donation.name}</p>
-                          <p className="text-[11px] text-slate-400 font-medium">{donation.time}</p>
-                        </div>
-                      </div>
-                      <span className="text-sm font-extrabold text-sky-600 bg-sky-50 px-3 py-1 rounded-xl">
-                        +{formatGTQ(donation.amount)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400 italic text-center py-4">
-                  Cargando aportes solidarios...
-                </p>
-              )}
-            </div>
-
           </div>
 
           {/* Columna Derecha: Tarjeta de Donación */}
-          <div className="lg:col-span-5 h-full">
+          <div className="lg:col-span-5">
             <DonationCard onDonationSuccess={handleDonationSuccess} />
+          </div>
+
+          {/* Corazones Solidarios — ancho completo */}
+          <div className="lg:col-span-12 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+            <h3 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <span className="flex h-2 w-2 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
+              </span>
+              Corazones Solidarios Recientes
+            </h3>
+            
+            {campaignData.recentDonations && campaignData.recentDonations.length > 0 ? (
+              <div className="divide-y divide-slate-50">
+                {campaignData.recentDonations.map((donation) => (
+                  <div key={donation.id} className="flex justify-between items-center py-3 first:pt-0 last:pb-0 animate-fade-in">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold text-sm flex items-center justify-center">
+                        {donation.name.charAt(0)}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-slate-800">{donation.name}</p>
+                        <p className="text-[11px] text-slate-400 font-medium">{donation.time}</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-extrabold text-sky-600 bg-sky-50 px-3 py-1 rounded-xl">
+                      +{formatGTQ(donation.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic text-center py-4">
+                Cargando aportes solidarios...
+              </p>
+            )}
           </div>
 
         </section>

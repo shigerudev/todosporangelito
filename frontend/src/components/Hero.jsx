@@ -2,19 +2,25 @@ import React, { useState, useEffect } from 'react';
 import angelitoA from '../assets/Angelito A.jpg';
 import angelitoB from '../assets/Angelito B.jpg';
 import angelitoC from '../assets/Angelito C.jpg';
-import logoTransparent from '../assets/todosPorAngelitoTransparent.png';
+import logo from '../assets/todosPorAngelito.png'; // Logo circular para el slide
+import angelColorIcon from '../assets/angel_color.png';
 
 const Hero = () => {
-  const images = [angelitoA, angelitoB, angelitoC];
+  const images = [logo, angelitoA, angelitoB, angelitoC];
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
+    if (isPaused) {
+      return; // No hacer nada si está pausado
+    }
+
     const timer = setInterval(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
-    }, 5000); // Rotar cada 5 segundos
+    }, 10000); // Rotar cada 10 segundos
 
     return () => clearInterval(timer);
-  }, [images.length]);
+  }, [isPaused, images.length]);
 
   const handlePrev = () => {
     setCurrentIndex((prevIndex) => (prevIndex - 1 + images.length) % images.length);
@@ -23,12 +29,22 @@ const Hero = () => {
   const handleNext = () => {
     setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
   };
+  
+  const handlePause = () => setIsPaused(true);
+  const handleResume = () => setIsPaused(false);
+  const togglePause = () => setIsPaused(!isPaused);
 
   return (
     <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-12 py-6 sm:py-10">
       {/* Carrusel de Imágenes */}
       <div className="w-full lg:w-1/2 flex-shrink-0">
-        <div className="relative aspect-[4/5] sm:aspect-square w-full bg-slate-100 rounded-3xl overflow-hidden shadow-md group border border-slate-100">
+        <div 
+          className="relative aspect-[4/5] sm:aspect-square w-full bg-slate-100 rounded-3xl overflow-hidden shadow-md group border border-slate-100"
+          onMouseEnter={handlePause}
+          onMouseLeave={handleResume}
+          onTouchStart={handlePause}
+          onTouchEnd={handleResume}
+        >
           
           {/* Imágenes */}
           {images.map((img, index) => (
@@ -48,6 +64,23 @@ const Hero = () => {
 
           {/* Degradado sobre la imagen */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent z-20 pointer-events-none" />
+
+          {/* Botón de Pausa/Play (Visible en Desktop) */}
+          <button
+            onClick={togglePause}
+            className="absolute top-4 right-4 w-10 h-10 bg-white/80 hover:bg-white text-slate-800 rounded-full items-center justify-center shadow-md transition-all duration-200 opacity-0 group-hover:opacity-100 z-30 cursor-pointer hover:scale-105 active:scale-95 hidden lg:flex"
+            aria-label={isPaused ? "Reanudar carrusel" : "Pausar carrusel"}
+          >
+            {isPaused ? (
+              <svg className="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+              </svg>
+            )}
+          </button>
 
           {/* Flechas de Navegación */}
           <button
@@ -89,7 +122,7 @@ const Hero = () => {
       <div className="w-full lg:w-1/2 text-left flex flex-col justify-center">
         <div className="flex items-center gap-3 mb-4">
           <img
-            src={logoTransparent}
+            src={angelColorIcon}
             alt="Logo Todos por Angelito"
             className="h-12 w-auto object-contain"
           />
