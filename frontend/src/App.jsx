@@ -11,8 +11,8 @@ import angelIcon from './assets/angel.png';
 function App() {
   const [campaignData, setCampaignData] = useState({
     goal: 26250,
-    raised: 15450,
-    donorsCount: 128,
+    raised: 0,
+    donorsCount: 0,
     recentDonations: []
   });
   

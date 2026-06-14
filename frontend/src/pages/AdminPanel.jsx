@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const API_URL = 'http://localhost:3001';
+import { API_URL } from '../config';
+import { getAdminHeaders } from '../utils/adminApi';
 
 const AdminPanel = () => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ const AdminPanel = () => {
     try {
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify(donationData),
       });
       if (!response.ok) throw new Error(`Error al ${editingDonationId ? 'actualizar' : 'registrar'} la donación.`);
@@ -78,7 +79,10 @@ const AdminPanel = () => {
   const handleDeleteDonation = async (id) => {
     if (!window.confirm('¿Eliminar esta donación?')) return;
     try {
-      const res = await fetch(`${API_URL}/api/donations/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_URL}/api/donations/${id}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+      });
       if (!res.ok) throw new Error('Error al eliminar.');
       setDonations(prev => prev.filter(d => d.id !== id));
     } catch (err) {
@@ -123,7 +127,7 @@ const AdminPanel = () => {
     try {
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify(docData),
       });
       if (!response.ok) throw new Error(`Error al ${editingDocId ? 'actualizar' : 'agregar'} el documento.`);
@@ -145,7 +149,10 @@ const AdminPanel = () => {
   const handleDeleteDoc = async (id) => {
     if (!window.confirm('¿Eliminar este documento?')) return;
     try {
-      const res = await fetch(`${API_URL}/api/documents/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_URL}/api/documents/${id}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+      });
       if (!res.ok) throw new Error('Error al eliminar.');
       setDocuments(prev => prev.filter(d => d.id !== id));
     } catch (err) {

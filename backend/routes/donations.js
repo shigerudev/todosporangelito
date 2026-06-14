@@ -1,84 +1,148 @@
 const express = require('express');
+const pool = require('../db');
+const adminAuth = require('../middleware/adminAuth');
+
 const router = express.Router();
 
-// Por ahora, simularemos una base de datos en memoria
-let manualDonations = [];
+function formatDonationTime(isoString) {
+  const date = new Date(isoString);
+  const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
 
-const CAMPAIGN_GOAL = 26250;
+  if (diffMins < 1) return 'Hace un momento';
+  if (diffMins < 60) return `Hace ${diffMins} min`;
 
-// Ruta para obtener el estado general de la campaña (para la homepage)
-router.get('/campaign-status', (req, res) => {
-  const raised = manualDonations.reduce((sum, d) => sum + d.amount, 0);
-  const donorsCount = manualDonations.length;
-  const recentDonations = [...manualDonations]
-    .sort((a, b) => new Date(b.time) - new Date(a.time))
-    .slice(0, 5)
-    .map(d => ({ ...d, time: '¡Justo ahora!' }));
+  return date.toLocaleString('es-GT', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
-  res.json({ goal: CAMPAIGN_GOAL, raised, donorsCount, recentDonations });
+function mapDonationRow(row, formatted = false) {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    amount: parseFloat(row.amount),
+    time: formatted ? formatDonationTime(row.created_at) : new Date(row.created_at).toISOString(),
+  };
+}
+
+async function getCampaignGoal() {
+  const envGoal = parseFloat(process.env.CAMPAIGN_GOAL);
+  if (!Number.isNaN(envGoal) && envGoal > 0) return envGoal;
+
+  const result = await pool.query('SELECT goal FROM campaign_config WHERE id = 1');
+  if (result.rows.length > 0) return parseFloat(result.rows[0].goal);
+  return 26250;
+}
+
+router.get('/campaign-status', async (req, res) => {
+  try {
+    const [goal, donationsResult] = await Promise.all([
+      getCampaignGoal(),
+      pool.query('SELECT id, name, amount, created_at FROM donations ORDER BY created_at DESC'),
+    ]);
+
+    const donations = donationsResult.rows.map(row => mapDonationRow(row, false));
+    const raised = donations.reduce((sum, d) => sum + d.amount, 0);
+    const recentDonations = donations
+      .slice(0, 5)
+      .map(d => ({ ...d, time: formatDonationTime(d.time) }));
+
+    res.json({
+      goal,
+      raised,
+      donorsCount: donations.length,
+      recentDonations,
+    });
+  } catch (error) {
+    console.error('Error en campaign-status:', error.message);
+    res.status(500).json({ message: 'Error al obtener el estado de la campaña.' });
+  }
 });
 
-// Ruta para obtener todas las donaciones manuales
-router.get('/', (req, res) => {
-  res.json(manualDonations);
+router.get('/', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, name, amount, created_at FROM donations ORDER BY created_at DESC'
+    );
+    res.json(result.rows.map(row => mapDonationRow(row, false)));
+  } catch (error) {
+    console.error('Error al listar donaciones:', error.message);
+    res.status(500).json({ message: 'Error al obtener las donaciones.' });
+  }
 });
 
-// Ruta para agregar una nueva donación manual
-router.post('/', (req, res) => {
+router.post('/', adminAuth, async (req, res) => {
   const { name, amount } = req.body;
 
   if (!name || !amount) {
     return res.status(400).json({ message: 'El nombre y el monto son requeridos' });
   }
 
-  const newDonation = {
-    id: Date.now(),
-    name,
-    amount: parseFloat(amount),
-    time: new Date().toISOString(),
-  };
+  try {
+    const id = Date.now();
+    const result = await pool.query(
+      'INSERT INTO donations (id, name, amount) VALUES ($1, $2, $3) RETURNING id, name, amount, created_at',
+      [id, name, parseFloat(amount)]
+    );
 
-  manualDonations.push(newDonation);
-  console.log('Donación manual agregada:', newDonation);
-  
-  res.status(201).json(newDonation);
-});
-
-// Ruta para eliminar una donación manual
-router.delete('/:id', (req, res) => {
-  const { id } = req.params;
-  const initialLength = manualDonations.length;
-  manualDonations = manualDonations.filter(d => d.id.toString() !== id);
-
-  if (manualDonations.length === initialLength) {
-    return res.status(404).json({ message: 'Donación no encontrada' });
+    const newDonation = mapDonationRow(result.rows[0], false);
+    console.log('Donación manual agregada:', newDonation.name);
+    res.status(201).json(newDonation);
+  } catch (error) {
+    console.error('Error al crear donación:', error.message);
+    res.status(500).json({ message: 'Error al registrar la donación.' });
   }
-
-  console.log(`Donación eliminada: ${id}`);
-  res.status(204).send(); // No content
 });
 
-// Ruta para actualizar una donación manual
-router.put('/:id', (req, res) => {
+router.delete('/:id', adminAuth, async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const result = await pool.query('DELETE FROM donations WHERE id = $1 RETURNING id', [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Donación no encontrada.' });
+    }
+
+    console.log(`Donación eliminada: ${id}`);
+    res.status(204).send();
+  } catch (error) {
+    console.error('Error al eliminar donación:', error.message);
+    res.status(500).json({ message: 'Error al eliminar la donación.' });
+  }
+});
+
+router.put('/:id', adminAuth, async (req, res) => {
   const { id } = req.params;
   const { name, amount } = req.body;
-  const donationIndex = manualDonations.findIndex(d => d.id.toString() === id);
 
-  if (donationIndex === -1) {
-    return res.status(404).json({ message: 'Donación no encontrada' });
+  try {
+    const existing = await pool.query(
+      'SELECT id, name, amount, created_at FROM donations WHERE id = $1',
+      [id]
+    );
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ message: 'Donación no encontrada.' });
+    }
+
+    const current = existing.rows[0];
+    const result = await pool.query(
+      `UPDATE donations
+       SET name = $1, amount = $2, created_at = now()
+       WHERE id = $3
+       RETURNING id, name, amount, created_at`,
+      [name || current.name, amount ? parseFloat(amount) : parseFloat(current.amount), id]
+    );
+
+    console.log(`Donación actualizada: ${id}`);
+    res.json(mapDonationRow(result.rows[0], false));
+  } catch (error) {
+    console.error('Error al actualizar donación:', error.message);
+    res.status(500).json({ message: 'Error al actualizar la donación.' });
   }
-
-  const updatedDonation = {
-    ...manualDonations[donationIndex],
-    name: name || manualDonations[donationIndex].name,
-    amount: amount ? parseFloat(amount) : manualDonations[donationIndex].amount,
-    time: new Date().toISOString(), // Actualizar la hora en la edición
-  };
-
-  manualDonations[donationIndex] = updatedDonation;
-
-  console.log(`Donación actualizada: ${id}`);
-  res.json(updatedDonation);
 });
 
 module.exports = router;

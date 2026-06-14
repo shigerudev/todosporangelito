@@ -1,21 +1,38 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const CORRECT_PIN = '109064';
+import { API_URL } from '../config';
 
 const PinLock = () => {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (pin === CORRECT_PIN) {
-      sessionStorage.setItem('isAdminAuthenticated', 'true');
-      navigate('/admin/panel'); // Redirigir al panel real
-    } else {
+    setLoading(true);
+    setError(false);
+
+    try {
+      const response = await fetch(`${API_URL}/api/admin/verify-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+
+      if (response.ok) {
+        sessionStorage.setItem('isAdminAuthenticated', 'true');
+        sessionStorage.setItem('adminPin', pin);
+        navigate('/admin/panel');
+      } else {
+        setError(true);
+        setPin('');
+      }
+    } catch {
       setError(true);
       setPin('');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -34,13 +51,15 @@ const PinLock = () => {
             className={`w-full text-center text-2xl tracking-[0.5em] font-mono bg-slate-50 border ${error ? 'border-red-500' : 'border-slate-300'} rounded-lg p-3 focus:ring-sky-500 focus:border-sky-500`}
             placeholder="_ _ _ _ _ _"
             autoFocus
+            disabled={loading}
           />
           {error && <p className="text-red-500 text-xs mt-2">PIN incorrecto. Inténtalo de nuevo.</p>}
           <button
             type="submit"
-            className="w-full mt-6 py-3 px-4 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg transition-all duration-200 shadow-md active:scale-95"
+            disabled={loading}
+            className="w-full mt-6 py-3 px-4 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg transition-all duration-200 shadow-md active:scale-95 disabled:bg-slate-400"
           >
-            Desbloquear
+            {loading ? 'Verificando...' : 'Desbloquear'}
           </button>
         </form>
       </div>

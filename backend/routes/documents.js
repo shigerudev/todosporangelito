@@ -1,68 +1,108 @@
 const express = require('express');
+const pool = require('../db');
+const adminAuth = require('../middleware/adminAuth');
+
 const router = express.Router();
 
-let documents = [];
+function mapDocumentRow(row) {
+  return {
+    id: Number(row.id),
+    title: row.title,
+    description: row.description || '',
+    docType: row.doc_type,
+    url: row.url,
+    createdAt: row.created_at,
+  };
+}
 
-// Obtener todos los documentos
-router.get('/', (req, res) => {
-  res.json(documents);
+router.get('/', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, title, description, doc_type, url, created_at FROM documents ORDER BY created_at DESC'
+    );
+    res.json(result.rows.map(mapDocumentRow));
+  } catch (error) {
+    console.error('Error al listar documentos:', error.message);
+    res.status(500).json({ message: 'Error al obtener los documentos.' });
+  }
 });
 
-// Crear un nuevo documento
-router.post('/', (req, res) => {
+router.post('/', adminAuth, async (req, res) => {
   const { title, description, docType, url } = req.body;
 
   if (!title || !docType) {
     return res.status(400).json({ message: 'El título y el tipo de documento son requeridos.' });
   }
 
-  const newDoc = {
-    id: Date.now(),
-    title,
-    description: description || '',
-    docType,
-    url: url || null,
-    createdAt: new Date().toISOString(),
-  };
+  try {
+    const id = Date.now();
+    const result = await pool.query(
+      `INSERT INTO documents (id, title, description, doc_type, url)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, title, description, doc_type, url, created_at`,
+      [id, title, description || '', docType, url || null]
+    );
 
-  documents.push(newDoc);
-  console.log('Documento agregado:', newDoc.title);
-  res.status(201).json(newDoc);
+    const newDoc = mapDocumentRow(result.rows[0]);
+    console.log('Documento agregado:', newDoc.title);
+    res.status(201).json(newDoc);
+  } catch (error) {
+    console.error('Error al crear documento:', error.message);
+    res.status(500).json({ message: 'Error al agregar el documento.' });
+  }
 });
 
-// Actualizar un documento
-router.put('/:id', (req, res) => {
+router.put('/:id', adminAuth, async (req, res) => {
   const { id } = req.params;
   const { title, description, docType, url } = req.body;
-  const index = documents.findIndex(d => d.id.toString() === id);
 
-  if (index === -1) {
-    return res.status(404).json({ message: 'Documento no encontrado.' });
+  try {
+    const existing = await pool.query(
+      'SELECT id, title, description, doc_type, url, created_at FROM documents WHERE id = $1',
+      [id]
+    );
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ message: 'Documento no encontrado.' });
+    }
+
+    const current = existing.rows[0];
+    const result = await pool.query(
+      `UPDATE documents
+       SET title = $1, description = $2, doc_type = $3, url = $4
+       WHERE id = $5
+       RETURNING id, title, description, doc_type, url, created_at`,
+      [
+        title || current.title,
+        description !== undefined ? description : current.description,
+        docType || current.doc_type,
+        url !== undefined ? url : current.url,
+        id,
+      ]
+    );
+
+    res.json(mapDocumentRow(result.rows[0]));
+  } catch (error) {
+    console.error('Error al actualizar documento:', error.message);
+    res.status(500).json({ message: 'Error al actualizar el documento.' });
   }
-
-  documents[index] = {
-    ...documents[index],
-    title: title || documents[index].title,
-    description: description !== undefined ? description : documents[index].description,
-    docType: docType || documents[index].docType,
-    url: url !== undefined ? url : documents[index].url,
-  };
-
-  res.json(documents[index]);
 });
 
-// Eliminar un documento
-router.delete('/:id', (req, res) => {
+router.delete('/:id', adminAuth, async (req, res) => {
   const { id } = req.params;
-  const initialLength = documents.length;
-  documents = documents.filter(d => d.id.toString() !== id);
 
-  if (documents.length === initialLength) {
-    return res.status(404).json({ message: 'Documento no encontrado.' });
+  try {
+    const result = await pool.query('DELETE FROM documents WHERE id = $1 RETURNING id', [id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Documento no encontrado.' });
+    }
+
+    console.log(`Documento eliminado: ${id}`);
+    res.status(204).send();
+  } catch (error) {
+    console.error('Error al eliminar documento:', error.message);
+    res.status(500).json({ message: 'Error al eliminar el documento.' });
   }
-
-  console.log(`Documento eliminado: ${id}`);
-  res.status(204).send();
 });
 
 module.exports = router;
