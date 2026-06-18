@@ -1,6 +1,7 @@
 import { API_URL } from '../config';
 
 const API_BASE = `${API_URL}/api`;
+const POLL_INTERVAL_MS = 8000;
 
 export const api = {
   /**
@@ -17,23 +18,24 @@ export const api = {
     }
   },
 
-  /**
-   * Redirige al checkout de Recurrente.com con el monto indicado.
-   */
-  createCheckoutSession: async (amount) => {
-    return {
-      success: true,
-      checkoutUrl: `https://app.recurrente.com/s/todos-por-angelito/donar-q${amount}`,
-      amount
-    };
+  getAllDonations: async () => {
+    try {
+      const response = await fetch(`${API_BASE}/donations`);
+      if (!response.ok) throw new Error('Error al obtener las donaciones.');
+      return await response.json();
+    } catch (error) {
+      console.error(error.message);
+      return [];
+    }
   },
 
   /**
    * Suscribe al frontend a actualizaciones reales desde el backend.
-   * Hace polling cada 15 segundos y dispara el toast si hay nuevas donaciones.
+   * Hace polling cada 8 segundos y dispara el toast si hay nuevas donaciones.
    */
   subscribeToDonationUpdates: (callback) => {
     let lastDonorsCount = null;
+    let intervalId = null;
 
     const poll = async () => {
       try {
@@ -41,12 +43,15 @@ export const api = {
         if (!response.ok) return;
         const data = await response.json();
 
-        // Si hay más donantes que antes, es una donación nueva → mostrar toast
+        const newest = data.latestDonation ?? (
+          data.recentDonations?.length
+            ? [...data.recentDonations].sort((a, b) => b.id - a.id)[0]
+            : null
+        );
         if (lastDonorsCount !== null && data.donorsCount > lastDonorsCount) {
-          const newest = data.recentDonations[0];
           if (newest) {
             const event = new CustomEvent('live_donation', {
-              detail: { name: newest.name, amount: newest.amount }
+              detail: { name: newest.name, amount: newest.amount },
             });
             window.dispatchEvent(event);
           }
@@ -59,9 +64,33 @@ export const api = {
       }
     };
 
-    poll(); // Ejecutar de inmediato al suscribirse
-    const interval = setInterval(poll, 15000); // Luego cada 15 segundos
+    const startPolling = () => {
+      if (intervalId) return;
+      poll();
+      intervalId = setInterval(poll, POLL_INTERVAL_MS);
+    };
 
-    return () => clearInterval(interval);
+    const stopPolling = () => {
+      if (!intervalId) return;
+      clearInterval(intervalId);
+      intervalId = null;
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        poll();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   },
 };
