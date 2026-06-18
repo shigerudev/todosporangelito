@@ -14,12 +14,6 @@ const TransparencySection = () => {
       type: "Monetaria",
       number: "3157013018",
       owner: "Jackeline Jazmin Franco Juárez",
-    },
-    {
-      bank: "Banco Industrial",
-      type: "Monetaria",
-      number: "7171044659",
-      owner: "Angie Patricia Garcia Vázquez",
     }
   ];
 

@@ -141,7 +141,7 @@ const Hero = () => {
             Ángel Elías es un hermoso bebé de 3 meses en Guatemala diagnosticado con Craneosinostosis Sagital (Escafocefalia).
           </p>
           <p>
-            Esta condición provoca que los huesos de su cráneo se unan prematuramente antes de que su cerebro crezca por completo. Para evitar daños en el desarrollo cognitivo y presión intracraneal, Ángel requiere de una **cirugía reconstructiva urgente (Craneoplastía)** antes de cumplir los 6 meses de edad.
+            Esta condición provoca que los huesos de su cráneo se unan prematuramente antes de que su cerebro crezca por completo. Para evitar daños en el desarrollo cognitivo y presión intracraneal, Ángel requiere de una <strong>cirugía reconstructiva urgente (Craneoplastía)</strong> antes de cumplir los 6 meses de edad.
           </p>
           <p>
             Al ser una intervención médica compleja, los costos hospitalarios, insumos quirúrgicos y postoperatorios exceden los recursos de su familia. El objetivo principal de este espacio es democratizar el apoyo facilitando las donaciones y eliminando las barreras burocráticas.
@@ -153,7 +153,7 @@ const Hero = () => {
 
         <div className="mt-8 flex flex-wrap gap-4">
           <a
-            href="#donar-seccion"
+            href="#colaborar-tarjeta"
             className="py-3 px-6 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-md shadow-sky-100 hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
           >
             <span>Donar Ahora</span>
