@@ -29,11 +29,12 @@ function mapDonationRow(row, formatted = false) {
 }
 
 async function getCampaignGoal() {
+  const result = await pool.query('SELECT goal FROM campaign_config WHERE id = 1');
+  if (result.rows.length > 0) return parseFloat(result.rows[0].goal);
+
   const envGoal = parseFloat(process.env.CAMPAIGN_GOAL);
   if (!Number.isNaN(envGoal) && envGoal > 0) return envGoal;
 
-  const result = await pool.query('SELECT goal FROM campaign_config WHERE id = 1');
-  if (result.rows.length > 0) return parseFloat(result.rows[0].goal);
   return 26250;
 }
 
@@ -71,6 +72,30 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('Error al listar donaciones:', error.message);
     res.status(500).json({ message: 'Error al obtener las donaciones.' });
+  }
+});
+
+router.put('/campaign-goal', adminAuth, async (req, res) => {
+  const goal = parseFloat(req.body.goal);
+
+  if (Number.isNaN(goal) || goal <= 0) {
+    return res.status(400).json({ message: 'La meta debe ser un número mayor a cero.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO campaign_config (id, goal)
+       VALUES (1, $1)
+       ON CONFLICT (id)
+       DO UPDATE SET goal = EXCLUDED.goal
+       RETURNING goal`,
+      [goal]
+    );
+
+    res.json({ goal: parseFloat(result.rows[0].goal) });
+  } catch (error) {
+    console.error('Error al actualizar meta:', error.message);
+    res.status(500).json({ message: 'Error al actualizar la meta de la campaña.' });
   }
 });
 

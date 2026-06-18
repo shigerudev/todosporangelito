@@ -31,6 +31,18 @@ const tabs = [
       'El objetivo de la cirugía es corregir el cierre prematuro y permitir un desarrollo más seguro para Ángel Elías.',
       'Tu ayuda contribuye a cubrir gastos hospitalarios, insumos quirúrgicos y cuidados posteriores.',
     ],
+    sources: [
+      {
+        title: 'Mayo Clinic (Clínica Mayo)',
+        description: 'Consulta el desglose médico completo sobre síntomas, causas y cirugía en Mayo Clinic.',
+        url: 'https://www.mayoclinic.org/es/diseases-conditions/craniosynostosis/symptoms-causes/syc-20354513',
+      },
+      {
+        title: "Nicklaus Children's Hospital",
+        description: "Lee la guía de orientación para padres sobre el tratamiento de la craneosinostosis del Nicklaus Children's Hospital.",
+        url: 'https://www.nicklauschildrens.org/condiciones/craneosinostosis',
+      },
+    ],
   },
 ];
 
@@ -95,6 +107,37 @@ const CraniosynostosisSection = () => {
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
+
+          {activeContent.sources && (
+            <div className="mt-6">
+              <p className="text-xs font-semibold text-slate-500 mb-3">
+                Fuentes oficiales y médicas para profundizar en la condición de Ángel Elías:
+              </p>
+              <div className="space-y-3">
+                {activeContent.sources.map((source) => (
+                  <a
+                    key={source.title}
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block p-4 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-100 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">
+                          {source.title}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                          {source.description}
+                        </p>
+                      </div>
+                      <span className="text-slate-400" aria-hidden="true">↗</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="relative rounded-3xl bg-slate-50 border border-slate-100 overflow-hidden shadow-sm">

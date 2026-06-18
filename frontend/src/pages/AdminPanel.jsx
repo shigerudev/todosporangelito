@@ -15,6 +15,8 @@ const AdminPanel = () => {
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [editingDonationId, setEditingDonationId] = useState(null);
   const [donationStatus, setDonationStatus] = useState({ loading: false, error: null, success: false });
+  const [campaignGoal, setCampaignGoal] = useState('');
+  const [goalStatus, setGoalStatus] = useState({ loading: false, error: null, success: false });
 
   // --- Documentos ---
   const [documents, setDocuments] = useState([]);
@@ -34,6 +36,11 @@ const AdminPanel = () => {
     fetch(`${API_URL}/api/documents`)
       .then(res => res.json())
       .then(data => setDocuments(data))
+      .catch(err => console.error(err));
+
+    fetch(`${API_URL}/api/donations/campaign-status`)
+      .then(res => res.json())
+      .then(data => setCampaignGoal(data.goal || ''))
       .catch(err => console.error(err));
   }, []);
 
@@ -103,6 +110,38 @@ const AdminPanel = () => {
     setDonorName('');
     setAmount('');
     setIsAnonymous(false);
+  };
+
+  const handleGoalSubmit = async (e) => {
+    e.preventDefault();
+    const goal = parseFloat(campaignGoal);
+
+    if (Number.isNaN(goal) || goal <= 0) {
+      setGoalStatus({ loading: false, error: 'Ingresa una meta válida mayor a cero.', success: false });
+      return;
+    }
+
+    setGoalStatus({ loading: true, error: null, success: false });
+
+    try {
+      const response = await fetch(`${API_URL}/api/donations/campaign-goal`, {
+        method: 'PUT',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ goal }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Error al actualizar la meta.');
+      }
+
+      const result = await response.json();
+      setCampaignGoal(result.goal);
+      setGoalStatus({ loading: false, error: null, success: true });
+      setTimeout(() => setGoalStatus(prev => ({ ...prev, success: false })), 3000);
+    } catch (error) {
+      setGoalStatus({ loading: false, error: error.message, success: false });
+    }
   };
 
   // ===================== DOCUMENTOS =====================
@@ -228,6 +267,42 @@ const AdminPanel = () => {
         {/* ===== TAB: DONACIONES ===== */}
         {activeTab === 'donations' && (
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+            <div className="mb-8 pb-6 border-b border-slate-100">
+              <h2 className="text-base font-bold text-slate-800 mb-1">
+                Meta de Donaciones
+              </h2>
+              <p className="text-xs text-slate-400 mb-4">
+                Actualiza la meta que aparece en la barra de progreso pública.
+              </p>
+
+              <form onSubmit={handleGoalSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Meta (GTQ)</label>
+                  <input
+                    type="number"
+                    value={campaignGoal}
+                    onChange={(e) => setCampaignGoal(e.target.value)}
+                    placeholder="Ej. 26250"
+                    required
+                    min="1"
+                    step="1"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500"
+                  />
+                </div>
+
+                {goalStatus.error && <p className="text-sm text-red-500 font-semibold">{goalStatus.error}</p>}
+                {goalStatus.success && <p className="text-sm text-green-600 font-semibold">¡Meta actualizada correctamente!</p>}
+
+                <button
+                  type="submit"
+                  disabled={goalStatus.loading}
+                  className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl transition-all shadow-sm disabled:bg-slate-400"
+                >
+                  {goalStatus.loading ? 'Guardando...' : 'Guardar Meta'}
+                </button>
+              </form>
+            </div>
+
             <h2 className="text-base font-bold text-slate-800 mb-5">
               {editingDonationId ? 'Editar Donación' : 'Registrar Donación Manual'}
             </h2>
